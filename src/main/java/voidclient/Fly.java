@@ -21,9 +21,10 @@ public class Fly {
 
     static void tick(MinecraftClient mc) {
         if (mc.player.hasVehicle()) return;
+        int blocksPerSecond = Math.max(1, Math.min(500, speed));
         double y = (mc.options.jumpKey.isPressed() ? 1 : 0) - (mc.options.sneakKey.isPressed() ? 1 : 0);
-        Vec3d h = horizontal(mc, speed);
-        mc.player.setVelocity(h.x, y * speed / 20.0, h.z);
+        Vec3d h = horizontal(mc, blocksPerSecond);
+        mc.player.setVelocity(h.x, y * blocksPerSecond / 20.0, h.z);
         mc.player.fallDistance = 0;
     }
 

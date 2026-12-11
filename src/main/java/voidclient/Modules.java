@@ -6,20 +6,29 @@ import net.minecraft.entity.effect.*;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Items;
 import net.minecraft.screen.GenericContainerScreenHandler;
+import net.minecraft.client.gui.screen.ingame.InventoryScreen;
 import net.minecraft.screen.slot.SlotActionType;
 import net.minecraft.text.Text;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.*;
 import net.minecraft.util.math.MathHelper;
 import java.util.*;
+import org.lwjgl.glfw.GLFW;
 
 public class Modules {
     public static final List<Module> ALL = new ArrayList<>();
     private static int ticks;
     private static final Set<UUID> online = new HashSet<>();
     private static final Set<String> friends = new HashSet<>();
+    private static final Map<Module, Boolean> bindStates = new IdentityHashMap<>();
     private static boolean initializedPlayerList;
     public static Module friendProtection;
+    public static int autoClickerCps = 10, autoTotemDelayMs = 250;
+    public static boolean autoTotemOpenInventory = true;
+    public static double aimAssistRange = 4.5;
+    public static float aimAssistStrength = 0.20f, aimAssistFov = 60;
+    private static long nextAutoClick, nextTotemAction;
+    private static int totemPhase, totemSlot = -1;
 
     private static Module add(String c, String n, String i, java.util.function.Consumer<MinecraftClient> t) {
         Module m = new Module(c, n, i, t); ALL.add(m); return m;
@@ -29,6 +38,12 @@ public class Modules {
         if (mc.player == null || mc.world == null || mc.interactionManager == null) return;
         ticks++;
         updatePlayerPresence(mc);
+        for (Module m : ALL) if (m.keyCode >= 0) {
+            boolean pressed = GLFW.glfwGetKey(mc.getWindow().getHandle(), m.keyCode) == GLFW.GLFW_PRESS;
+            boolean wasPressed = bindStates.getOrDefault(m, false);
+            if (pressed && !wasPressed) m.toggle();
+            bindStates.put(m, pressed);
+        }
         for (Module m : ALL) if (m.enabled) m.tick.accept(mc);
     }
 
@@ -56,6 +71,10 @@ public class Modules {
 
     public static boolean isFriend(PlayerEntity player) { return friends.contains(player.getUuid().toString()); }
 
+    public static void suppressCurrentBindPress(Module module) {
+        bindStates.put(module, true);
+    }
+
     private static boolean isEnabled(String name) {
         return ALL.stream().anyMatch(m -> m.name.equals(name) && m.enabled);
     }
@@ -68,6 +87,52 @@ public class Modules {
 
     private static boolean inventoryFree(MinecraftClient mc) {
         return mc.player.currentScreenHandler == mc.player.playerScreenHandler;
+    }
+
+    private static void autoTotem(MinecraftClient mc) {
+        var player = mc.player;
+        var handler = player.playerScreenHandler;
+        long now = System.currentTimeMillis();
+        if (player.getOffHandStack().isOf(Items.TOTEM_OF_UNDYING)) {
+            if (totemPhase != 0 && mc.currentScreen instanceof InventoryScreen) mc.setScreen(null);
+            totemPhase = 0; totemSlot = -1; return;
+        }
+        if (totemPhase == 0) {
+            if (mc.currentScreen != null || now < nextTotemAction) return;
+            int nearest = -1, bestDistance = Integer.MAX_VALUE;
+            var selected = handler.getSlot(36 + player.getInventory().getSelectedSlot());
+            for (int inventoryIndex=0; inventoryIndex<36; inventoryIndex++) {
+                if (!player.getInventory().getStack(inventoryIndex).isOf(Items.TOTEM_OF_UNDYING)) continue;
+                int slotId=inventoryIndex<9?36+inventoryIndex:inventoryIndex;
+                var slot=handler.getSlot(slotId);
+                int dx=slot.x-selected.x,dy=slot.y-selected.y,distance=dx*dx+dy*dy;
+                if(distance<bestDistance){bestDistance=distance;nearest=slotId;}
+            }
+            if(nearest<0)return;
+            totemSlot=nearest;
+            if(autoTotemOpenInventory){
+                mc.setScreen(new InventoryScreen(player)); totemPhase=1;
+                nextTotemAction=now+Math.max(0,autoTotemDelayMs); return;
+            }
+            mc.interactionManager.clickSlot(handler.syncId,totemSlot,40,SlotActionType.SWAP,player);
+            nextTotemAction=now+Math.max(100,autoTotemDelayMs);return;
+        }
+        if (!(mc.currentScreen instanceof InventoryScreen)) { totemPhase=0; return; }
+        if (totemPhase==1 && now>=nextTotemAction) {
+            if(totemSlot<0 || !handler.getSlot(totemSlot).getStack().isOf(Items.TOTEM_OF_UNDYING)){
+                mc.setScreen(null);totemPhase=0;return;
+            }
+            var slot=handler.getSlot(totemSlot);
+            double scale=mc.getWindow().getScaleFactor();
+            double sx=(mc.getWindow().getScaledWidth()-176)/2.0+slot.x+8.0;
+            double sy=(mc.getWindow().getScaledHeight()-166)/2.0+slot.y+8.0;
+            GLFW.glfwSetCursorPos(mc.getWindow().getHandle(),sx*scale,(mc.getWindow().getScaledHeight()-sy)*scale);
+            mc.interactionManager.clickSlot(handler.syncId,totemSlot,40,SlotActionType.SWAP,player);
+            totemPhase=2;nextTotemAction=now+100;return;
+        }
+        if(totemPhase==2 && (now>=nextTotemAction || player.getOffHandStack().isOf(Items.TOTEM_OF_UNDYING))){
+            mc.setScreen(null);totemPhase=0;totemSlot=-1;
+        }
     }
 
     // changes the player on the built-in server, so it does nothing in multiplayer
@@ -94,20 +159,28 @@ public class Modules {
             if (mc.currentScreen == null && mc.crosshairTarget instanceof EntityHitResult h
                     && h.getEntity().isAlive() && mc.player.getAttackCooldownProgress(0.5f) >= 1) attack(mc, h.getEntity());
         });
-        add("Combat", "AutoClicker", "Hold attack on an entity: about 10 CPS", mc -> {
-            if (mc.currentScreen == null && mc.options.attackKey.isPressed() && ticks % 2 == 0
-                    && mc.crosshairTarget instanceof EntityHitResult h) attack(mc, h.getEntity());
+        add("Combat", "AutoClicker", "Hold attack to repeat clicks on a target", mc -> {
+            if (mc.currentScreen != null || !mc.options.attackKey.isPressed()) { nextAutoClick = 0; return; }
+            if (mc.crosshairTarget instanceof EntityHitResult h && h.getEntity().isAlive()
+                    && !isProtectedFriend(h.getEntity()) && System.currentTimeMillis() >= nextAutoClick) {
+                attack(mc, h.getEntity());
+                nextAutoClick = System.currentTimeMillis() + Math.max(1, 1000 / Math.max(1, autoClickerCps));
+            }
         });
         add("Combat", "AimAssist", "Eases your aim toward nearby players", mc -> {
             if (mc.currentScreen != null) return;
             PlayerEntity target = mc.world.getPlayers().stream()
-                .filter(p -> p != mc.player && !isProtectedFriend(p) && p.isAlive() && mc.player.distanceTo(p) < 4.5 && mc.player.canSee(p))
+                .filter(p -> p != mc.player && !isProtectedFriend(p) && p.isAlive() && mc.player.distanceTo(p) < aimAssistRange && mc.player.canSee(p))
                 .min(Comparator.comparingDouble(p -> mc.player.distanceTo(p))).orElse(null);
             if (target == null) return;
             var d = target.getEyePos().subtract(mc.player.getEyePos());
             float yaw = (float) Math.toDegrees(Math.atan2(d.z, d.x)) - 90;
+            float pitch = (float) -Math.toDegrees(Math.atan2(d.y, d.horizontalLength()));
             float diff = MathHelper.wrapDegrees(yaw - mc.player.getYaw());
-            if (Math.abs(diff) < 60) mc.player.setYaw(mc.player.getYaw() + diff * 0.2f);
+            if (Math.abs(diff) < aimAssistFov / 2) {
+                mc.player.setYaw(mc.player.getYaw() + diff * aimAssistStrength);
+                mc.player.setPitch(mc.player.getPitch() + (pitch - mc.player.getPitch()) * aimAssistStrength);
+            }
         });
 
         add("Combat", "CrystalAura", "Auto place and break crystals", CrystalAura::tick);
@@ -145,16 +218,16 @@ public class Modules {
         inv.onDisable = () -> invincible(MinecraftClient.getInstance(), false);
 
         add("Player", "Velocity", "Take no knockback", mc -> {});
+        Module xray = add("Player", "Xray", "See ores through blocks (normal mode)", mc -> {});
+        xray.onEnable = () -> { var mc=MinecraftClient.getInstance(); if(mc.worldRenderer!=null)mc.worldRenderer.reload(); };
+        xray.onDisable = () -> { var mc=MinecraftClient.getInstance(); if(mc.worldRenderer!=null)mc.worldRenderer.reload(); };
 
-        add("Player", "AutoTotem", "Keeps a totem in your offhand", mc -> {
-            if (!inventoryFree(mc) || mc.player.getOffHandStack().isOf(Items.TOTEM_OF_UNDYING)) return;
-            for (int i = 0; i < 36; i++) {
-                if (!mc.player.getInventory().getStack(i).isOf(Items.TOTEM_OF_UNDYING)) continue;
-                mc.interactionManager.clickSlot(mc.player.playerScreenHandler.syncId,
-                    i < 9 ? 36 + i : i, 40, SlotActionType.SWAP, mc.player);
-                return;
-            }
-        });
+        Module totem = add("Player", "AutoTotem", "Open inventory, hover a totem, move it to offhand", Modules::autoTotem);
+        totem.onDisable = () -> {
+            MinecraftClient mc = MinecraftClient.getInstance();
+            if (totemPhase != 0 && mc.currentScreen instanceof InventoryScreen) mc.setScreen(null);
+            totemPhase=0; totemSlot=-1;
+        };
         add("Player", "AutoTool", "Picks the fastest hotbar tool", mc -> {
             if (!mc.options.attackKey.isPressed() || !(mc.crosshairTarget instanceof BlockHitResult h)
                     || h.getType() != HitResult.Type.BLOCK) return;
