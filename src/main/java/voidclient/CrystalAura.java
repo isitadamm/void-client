@@ -30,8 +30,8 @@ public class CrystalAura {
         EndCrystalEntity crystal = null;
         float best = 0;
         for (Entity e : mc.world.getEntities()) {
-            if (!(e instanceof EndCrystalEntity c) || !reachable(mc, c.getPos())) continue;
-            float score = score(mc, target, c.getPos());
+            if (!(e instanceof EndCrystalEntity c) || !reachable(mc, c.getEntityPos())) continue;
+            float score = score(mc, target, c.getEntityPos());
             if (score > best) { best = score; crystal = c; }
         }
         if (crystal != null) {
@@ -133,12 +133,12 @@ public class CrystalAura {
         for (int i = 0; i < 9; i++) {
             if (!inv.getStack(i).isOf(item)) continue;
             if (!ready()) return;
-            int old = inv.selectedSlot;
-            inv.selectedSlot = i;
+            int old = inv.getSelectedSlot();
+            inv.setSelectedSlot(i);
             mc.interactionManager.interactBlock(mc.player, Hand.MAIN_HAND,
                 new BlockHitResult(Vec3d.ofCenter(on).add(0, 0.5, 0), Direction.UP, on, false));
             mc.player.swingHand(Hand.MAIN_HAND);
-            inv.selectedSlot = old;
+            inv.setSelectedSlot(old);
             return;
         }
     }

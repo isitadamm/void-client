@@ -1,6 +1,7 @@
 package voidclient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.Click;
 import net.minecraft.text.Text;
 import static voidclient.CrystalAura.*;
 
@@ -55,7 +56,8 @@ public class CrystalScreen extends Screen {
         }
     }
 
-    @Override public boolean mouseClicked(double mx, double my, int button) {
+    @Override public boolean mouseClicked(Click click, boolean doubled) {
+        double mx=click.x(), my=click.y(); int button=click.button();
         if (Math.abs(mx - width / 2) > 110 || my < 20) return false;
         int i = (int) (my - 20) / rowHeight();
         switch (i) {
@@ -70,7 +72,8 @@ public class CrystalScreen extends Screen {
         return true;
     }
 
-    @Override public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+    @Override public boolean mouseDragged(Click click, double dx, double dy) {
+        double mx=click.x(), my=click.y(); int button=click.button();
         int i = (int) (my - 20) / rowHeight();
         if (i >= 6 && i < 13) slide(i - 6, mx);
         return true;

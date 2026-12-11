@@ -25,7 +25,7 @@ public class AutoAnchor {
     static void tick(MinecraftClient mc) {
         boolean go = pressed;
         pressed = false;
-        if (mc.currentScreen != null || mc.player.isSneaking() || mc.world.getDimension().respawnAnchorWorks()) {
+        if (mc.currentScreen != null || mc.player.isSneaking() || mc.world.getRegistryKey() == net.minecraft.world.World.NETHER) {
             steps.clear();
             return;
         }
@@ -53,11 +53,11 @@ public class AutoAnchor {
                     : !stack.isOf(Items.GLOWSTONE)) slot = i;
         }
         if (slot < 0) { steps.clear(); return; }
-        int old = inv.selectedSlot;
-        inv.selectedSlot = slot;
+        int old = inv.getSelectedSlot();
+        inv.setSelectedSlot(slot);
         mc.interactionManager.interactBlock(mc.player, Hand.MAIN_HAND, hit);
         mc.player.swingHand(Hand.MAIN_HAND);
-        inv.selectedSlot = old;
+        inv.setSelectedSlot(old);
         steps.poll();
         next = now + (long) ThreadLocalRandom.current().nextDouble(minDelay, maxDelay + 1);
     }

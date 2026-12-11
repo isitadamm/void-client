@@ -1,6 +1,7 @@
 package voidclient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.Click;
 import net.minecraft.text.Text;
 
 public class HealthScreen extends Screen {
@@ -26,7 +27,8 @@ public class HealthScreen extends Screen {
         Esp.healthSize = (float) (0.5 + t * 2.5);
     }
 
-    @Override public boolean mouseClicked(double mx, double my, int button) {
+    @Override public boolean mouseClicked(Click click, boolean doubled) {
+        double mx=click.x(), my=click.y(); int button=click.button();
         if (Math.abs(mx - width / 2) > 110) return false;
         if (my >= 50 && my < 64) Esp.healthPlayers = !Esp.healthPlayers;
         else if (my >= 70 && my < 84) Esp.healthMobs = !Esp.healthMobs;
@@ -34,7 +36,8 @@ public class HealthScreen extends Screen {
         return true;
     }
 
-    @Override public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+    @Override public boolean mouseDragged(Click click, double dx, double dy) {
+        double mx=click.x(), my=click.y(); int button=click.button();
         if (my >= 84 && my < 110) slide(mx);
         return true;
     }

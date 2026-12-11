@@ -123,11 +123,11 @@ public class Modules {
             if (!mc.options.attackKey.isPressed() || !(mc.crosshairTarget instanceof BlockHitResult h)
                     || h.getType() != HitResult.Type.BLOCK) return;
             var state = mc.world.getBlockState(h.getBlockPos());
-            var inv = mc.player.getInventory();
-            int best = inv.selectedSlot;
+            var inventory = mc.player.getInventory();
+            int best = inventory.getSelectedSlot();
             for (int i = 0; i < 9; i++)
-                if (inv.getStack(i).getMiningSpeedMultiplier(state) > inv.getStack(best).getMiningSpeedMultiplier(state)) best = i;
-            inv.selectedSlot = best;
+                if (inventory.getStack(i).getMiningSpeedMultiplier(state) > inventory.getStack(best).getMiningSpeedMultiplier(state)) best = i;
+            inventory.setSelectedSlot(best);
         });
         add("Player", "ChestSteal", "Empties an open chest", mc -> {
             if (ticks % 2 != 0 || !(mc.player.currentScreenHandler instanceof GenericContainerScreenHandler h)) return;

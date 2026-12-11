@@ -2,6 +2,7 @@ package voidclient;
 import net.minecraft.block.Block;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.registry.Registries;
 import net.minecraft.text.Text;
@@ -61,8 +62,9 @@ public class EspScreen extends Screen {
         if (blocks) { Esp.blockRange = v; Esp.reset(); } else Esp.entityRange = v;
     }
 
-    @Override public boolean mouseClicked(double mx, double my, int button) {
-        if (super.mouseClicked(mx, my, button)) return true;
+    @Override public boolean mouseClicked(Click click, boolean doubled) {
+        double mx=click.x(), my=click.y(); int button=click.button();
+        if (super.mouseClicked(click, doubled)) return true;
         if (Math.abs(mx - width / 2) > 110) return false;
         if (my >= 24 && my < 38) slide(mx);
         else if (my >= 44 && my < 58) {
@@ -81,9 +83,10 @@ public class EspScreen extends Screen {
         return true;
     }
 
-    @Override public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+    @Override public boolean mouseDragged(Click click, double dx, double dy) {
+        double mx=click.x(), my=click.y(); int button=click.button();
         if (my >= 18 && my < 42) { slide(mx); return true; }
-        return super.mouseDragged(mx, my, button, dx, dy);
+        return super.mouseDragged(click, dx, dy);
     }
 
     @Override public boolean mouseScrolled(double mx, double my, double h, double v) {

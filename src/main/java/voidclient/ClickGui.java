@@ -1,5 +1,6 @@
 package voidclient;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
 
@@ -46,7 +47,8 @@ public class ClickGui extends Screen {
         }
     }
 
-    @Override public boolean mouseClicked(double mx, double my, int button) {
+    @Override public boolean mouseClicked(Click click, boolean doubled) {
+        double mx = click.x(), my = click.y(); int button = click.button();
         int x = left(), y = top();
         for (int i = 0; i < CATS.length; i++)
             if (in(mx, my, x + 6, y + 34 + i * 24, 78, 20)) { selected = i; return true; }
@@ -63,7 +65,7 @@ public class ClickGui extends Screen {
                 return true;
             }
         }
-        return super.mouseClicked(mx, my, button);
+        return super.mouseClicked(click, doubled);
     }
 
     @Override public boolean shouldPause() { return false; }

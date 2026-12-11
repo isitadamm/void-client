@@ -35,7 +35,7 @@ public class Fly {
         if (!(mc.player.getVehicle() instanceof AbstractBoatEntity boat)) return;
         // Left Alt descends: sneak would dismount and sprint may be held by the Sprint module
         boolean down = mc.currentScreen == null
-            && InputUtil.isKeyPressed(mc.getWindow().getHandle(), GLFW.GLFW_KEY_LEFT_ALT);
+            && InputUtil.isKeyPressed(mc.getWindow(), GLFW.GLFW_KEY_LEFT_ALT);
         double y = mc.options.jumpKey.isPressed() ? boatSpeed / 20.0 : down ? -boatSpeed / 20.0 : 0.04;
         Vec3d h = horizontal(mc, boatSpeed);
         boat.setYaw(mc.player.getYaw());

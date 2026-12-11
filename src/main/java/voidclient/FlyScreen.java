@@ -1,6 +1,7 @@
 package voidclient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.Click;
 import net.minecraft.text.Text;
 
 public class FlyScreen extends Screen {
@@ -27,8 +28,10 @@ public class FlyScreen extends Screen {
         return true;
     }
 
-    @Override public boolean mouseClicked(double mx, double my, int button) { return slide(mx, my); }
-    @Override public boolean mouseDragged(double mx, double my, int button, double dx, double dy) { return slide(mx, my); }
+    @Override public boolean mouseClicked(Click click, boolean doubled) {
+        double mx=click.x(), my=click.y(); int button=click.button(); return slide(mx, my); }
+    @Override public boolean mouseDragged(Click click, double dx, double dy) {
+        double mx=click.x(), my=click.y(); int button=click.button(); return slide(mx, my); }
     @Override public void close() { client.setScreen(parent); }
     @Override public boolean shouldPause() { return false; }
 }
