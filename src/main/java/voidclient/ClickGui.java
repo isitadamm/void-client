@@ -21,8 +21,8 @@ public class ClickGui extends Screen {
     private boolean searchActive, waitingForBind, waitingForCrystalBind, editingNumber;
 
     ClickGui() { super(Text.literal("Void Client")); }
-    private int w() { return Math.max(1, Math.min(900, (int)(width * 0.72))); }
-    private int h() { return Math.max(1, Math.min(450, (int)(height * 0.72))); }
+    private int w() { return Math.max(1, Math.min(830, (int)(width * 0.80))); }
+    private int h() { return Math.max(1, Math.min(514, (int)(height * 0.75))); }
     private int x() { return (width - w()) / 2; }
     private int y() { return (height - h()) / 2; }
     private boolean topCategories() { return false; }
