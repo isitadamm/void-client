@@ -205,7 +205,7 @@ public class Modules {
         Module anchor = add("Combat", "AutoAnchor", "Press V to use anchors", AutoAnchor::tick);
         anchor.onDisable = AutoAnchor::reset;
 
-        Module sprint = add("Movement", "Sprint", "Always sprint", mc -> mc.options.sprintKey.setPressed(true));
+        Module sprint = add("Player", "Sprint", "Always sprint", mc -> mc.options.sprintKey.setPressed(true));
         sprint.onDisable = () -> MinecraftClient.getInstance().options.sprintKey.setPressed(false);
 
         Module bright = add("Render", "Fullbright", "Client-side night vision", mc ->
@@ -219,7 +219,7 @@ public class Modules {
         Esp.blockModule = add("Render", "BlockESP", "Highlight selected block types", Esp::scan);
         Esp.blockModule.onDisable = Esp::reset;
 
-        Esp.healthModule = add("Render", "HealthTags", "Show player health in the HUD", mc -> {});
+        Esp.healthModule = add("Render", "Health Indicator", "Show player health in the HUD", mc -> {});
         add("Render", "PlayerCoords", "Show nearby players and coordinates", mc -> {});
 
         friendProtection = add("Protection", "FriendProtection", "Block attacks on selected players", mc -> {});
@@ -265,15 +265,15 @@ public class Modules {
             }
         });
 
-        add("Base Guard", "IntruderAlert", "Chat alert when a player joins", mc -> {});
+        add("Protection", "IntruderAlert", "Chat alert when a player joins", mc -> {});
 
-        add("Base Guard", "AutoLog", "Disconnects at 3 hearts or less", mc -> {
+        add("Protection", "AutoLog", "Disconnects at 3 hearts or less", mc -> {
             if (mc.player.getHealth() > 6 || mc.getNetworkHandler() == null) return;
             ALL.stream().filter(m -> m.name.equals("AutoLog")).forEach(Module::toggle);
             mc.getNetworkHandler().getConnection().disconnect(Text.literal("Void AutoLog: low health"));
         });
 
-        add("Base Guard", "Panic", "Turns every module off", mc ->
+        add("Protection", "Panic", "Turns every module off", mc ->
             ALL.stream().filter(m -> m.enabled).forEach(Module::toggle));
     }
 }
