@@ -21,8 +21,8 @@ public class ClickGui extends Screen {
     private boolean searchActive, waitingForBind, waitingForCrystalBind, editingNumber;
 
     ClickGui() { super(Text.literal("Void Client")); }
-    private int w() { return Math.max(1, Math.min(1040, (int)(width * 0.84))); }
-    private int h() { return Math.max(1, Math.min(620, (int)(height * 0.84))); }
+    private int w() { return Math.max(1, Math.min(900, (int)(width * 0.72))); }
+    private int h() { return Math.max(1, Math.min(450, (int)(height * 0.72))); }
     private int x() { return (width - w()) / 2; }
     private int y() { return (height - h()) / 2; }
     private boolean topCategories() { return false; }
@@ -33,8 +33,8 @@ public class ClickGui extends Screen {
         return mx >= x && mx < x + w && my >= y && my < y + h;
     }
     private int accent() { return GuiSettingsScreen.ACCENTS[GuiSettingsScreen.accentIndex]; }
-    private int columns() { return w()-sideWidth()-rightWidth()-42 >= 360 ? 2 : 1; }
-    private int rightWidth() { return Math.max(170,Math.min(310,w()/3)); }
+    private int columns() { return w()-sideWidth()-rightWidth()-42 >= 320 ? 2 : 1; }
+    private int rightWidth() { return Math.max(180,Math.min(290,(int)(w()*0.32))); }
     private int cardHeight() { return 60; }
     private int cardGap() { return 10; }
     private int listY() { return contentY()+110; }
@@ -88,11 +88,11 @@ public class ClickGui extends Screen {
 
         int mainX=x+side+18, rightX=x+w-right-12, mainW=rightX-mainX-12;
         c.fill(mainX,sy,mainX+mainW,sy+62,0xFF1C2027);
-        c.drawText(textRenderer,"MODULE WORKSPACE",mainX+14,sy+10,a,false);
+        c.drawText(textRenderer,textRenderer.trimToWidth("MODULE WORKSPACE",mainW-28),mainX+14,sy+10,a,false);
         c.drawText(textRenderer,CATS[selected].toUpperCase(Locale.ROOT),mainX+14,sy+28,0xFFFFFFFF,true);
-        c.drawText(textRenderer,focused==null?"Choose a module to view its settings":focused.info,mainX+14,sy+45,0xFF9DA4AE,false);
+        c.drawText(textRenderer,textRenderer.trimToWidth(focused==null?"Choose a module to view its settings":focused.info,mainW-28),mainX+14,sy+45,0xFF9DA4AE,false);
         c.fill(mainX+2,sy+69,mainX+mainW-2,sy+94,searchActive?0xFF050607:0xFF0B0D10);
-        c.drawText(textRenderer,search.isEmpty()?"Search any module...":"Search: "+search+(searchActive?"_":""),mainX+10,sy+78,search.isEmpty()?0xFF777E89:0xFFE6E8EB,false);
+        c.drawText(textRenderer,textRenderer.trimToWidth(search.isEmpty()?"Search any module...":"Search: "+search+(searchActive?"_":""),mainW-24),mainX+10,sy+78,search.isEmpty()?0xFF777E89:0xFFE6E8EB,false);
         int listY=listY(), columns=columns(), cardW=cardWidth(mainW), cardH=cardHeight(), gap=cardGap(), rows=visibleRows();
         List<Module> list=modules(); moduleScroll=Math.max(0,Math.min(moduleScroll,Math.max(0,list.size()-rows*columns)));
         for(int i=moduleScroll;i<list.size() && i<moduleScroll+rows*columns;i++){
