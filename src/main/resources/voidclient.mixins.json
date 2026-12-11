@@ -1,0 +1,2 @@
+{"required":true,"package":"voidclient.mixin","compatibilityLevel":"JAVA_21",
+"client":["OutlineMixin","ColorMixin","LabelMixin","VelocityMixin"],"injectors":{"defaultRequire":1}}
