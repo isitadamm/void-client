@@ -117,9 +117,17 @@ public class ClickGui extends Screen {
         if(focused==null){c.drawText(textRenderer,Text.literal("Choose a module").formatted(net.minecraft.util.Formatting.ITALIC),rightX+18,sy+43,0xFFFFFFFF,false);c.drawText(textRenderer,"Settings appear here.",rightX+18,sy+64,0xFF9DA4AE,false);}
         else {
             c.drawText(textRenderer,Text.literal(displayName(focused)).formatted(net.minecraft.util.Formatting.ITALIC),rightX+18,sy+43,0xFFF1F1F4,false);
-            c.drawText(textRenderer,textRenderer.trimToWidth(focused.info,right-42),rightX+18,sy+61,0xFF9DA4AE,false);
-            c.fill(rightX+18,sy+89,rightX+right-18,sy+90,0xFF343A47);
-            int cfgY=sy+99;
+            int cfgY;
+            if(focused.name.equals("BlockESP")){
+                c.drawText(textRenderer,"Blocks",rightX+18,sy+62,0xFF9DA4AE,false);
+                int descEnd=drawWrapped(c,"Highlight the blocks you choose through walls. Hover one to see names and grouped counts.",rightX+18,sy+82,right-42,0xFFE5E7ED);
+                c.fill(rightX+18,descEnd+8,rightX+right-18,descEnd+9,0xFF343A47);
+                cfgY=sy+140;
+            }else{
+                c.drawText(textRenderer,textRenderer.trimToWidth(focused.info,right-42),rightX+18,sy+61,0xFF9DA4AE,false);
+                c.fill(rightX+18,sy+89,rightX+right-18,sy+90,0xFF343A47);
+                cfgY=sy+99;
+            }
             drawSettings(c,mx,my,rightX+18,cfgY,right-36,sy+bodyH-62);
             String bind=waitingForBind?"Press a key · Esc clears":"Bind: "+(focused.keyCode<0?"Not bound":GLFW.glfwGetKeyName(focused.keyCode,0));
             if(bind.endsWith("null"))bind="Bind: Key "+focused.keyCode;
@@ -160,6 +168,23 @@ public class ClickGui extends Screen {
         rounded(c,on?x+30:x+3,y+3,16,16,8,0xFFF3F2F4);
     }
 
+    private int drawWrapped(DrawContext c,String value,int x,int y,int maxWidth,int color){
+        StringBuilder line=new StringBuilder();
+        int lines=0;
+        for(String word:value.split(" ")){
+            String candidate=line.isEmpty()?word:line+" "+word;
+            if(!line.isEmpty()&&textRenderer.getWidth(candidate)>maxWidth){
+                c.drawText(textRenderer,line.toString(),x,y+lines*11,color,false);
+                lines++;line.setLength(0);line.append(word);
+            }else{
+                if(!line.isEmpty())line.append(' ');
+                line.append(word);
+            }
+        }
+        if(!line.isEmpty()){c.drawText(textRenderer,line.toString(),x,y+lines*11,color,false);lines++;}
+        return y+lines*11;
+    }
+
     private static String displayName(Module module) {
         return module.name.replaceAll("(?<=[a-z])(?=[A-Z])"," ");
     }
@@ -184,9 +209,20 @@ public class ClickGui extends Screen {
             return;
         }
         if(m.name.equals("BlockESP")){
-            row(c,rx,cy+row++*27,rw,"Range: "+Esp.blockRange+" (click to cycle)",false);
-            row(c,rx,cy+row++*27,rw,"Block list: "+Esp.targets.size()+" selected (open block picker)",false);
-            row(c,rx,cy+row++*27,rw,"Tracers: "+on(Esp.blockTracers),Esp.blockTracers); return;
+            c.drawText(textRenderer,"Range",rx,cy+7,0xFFE6E8EB,false);
+            c.drawText(textRenderer,Esp.blockRange+" blocks",rx+rw-58,cy+7,accent(),false);
+            int trackX=rx,trackW=rw,trackY=cy+27;
+            double rangeProgress=Math.cbrt(Math.max(0,Math.min(1,(Esp.blockRange-32)/480.0)));
+            int fillW=(int)Math.round(trackW*rangeProgress);
+            rounded(c,trackX,trackY,trackW,4,2,0xFF363D4B);
+            rounded(c,trackX,trackY,fillW,4,2,accent());
+            rounded(c,trackX+fillW-7,trackY-5,14,14,7,0xFFF0E7E3);
+            c.drawText(textRenderer,"Block list",rx,cy+54,0xFFE6E8EB,false);
+            rounded(c,rx,cy+73,rw,32,6,0xFF10141D);
+            c.drawText(textRenderer,Esp.targets.size()+" selected blocks",rx+10,cy+84,0xFFE6E8EB,false);
+            c.drawText(textRenderer,"Tracers",rx,cy+123,0xFFE6E8EB,false);
+            drawSmallSwitch(c,rx+rw-34,cy+119,Esp.blockTracers,accent());
+            return;
         }
         if(m.name.equals("EntityESP")){
             row(c,rx,cy+row++*27,rw,"Players: "+on(Esp.players),Esp.players);
@@ -256,7 +292,16 @@ public class ClickGui extends Screen {
             if(in(mx,my,cx,cy,cardW,cardH)){Module m=list.get(i);focused=m;editingNumber=false;if(mx>=cx+cardW-58)m.toggle();return true;}
         }
         if(focused!=null&&in(mx,my,rightX+12,sy+bodyH-40,right-24,30)){waitingForBind=true;editingNumber=false;return true;}
-        if(focused!=null&&in(mx,my,rightX+12,sy+99,right-24,bodyH-161)){
+        if(focused!=null&&focused.name.equals("BlockESP")&&in(mx,my,rightX+18,sy+140,right-36,bodyH-202)){
+            int relY=(int)my-(sy+140);
+            if(relY<48){int trackX=rightX+18,trackW=right-36;double progress=Math.max(0,Math.min(1,(mx-trackX)/(double)Math.max(1,trackW)));int raw=32+(int)Math.round(480*Math.pow(progress,3));Esp.blockRange=32+32*(int)Math.round((raw-32)/32.0);Esp.reset();}
+            else if(relY<112)client.setScreen(new EspScreen(true,this));
+            else if(relY<156)Esp.blockTracers=!Esp.blockTracers;
+            return true;
+        }
+        if(focused!=null&&focused.name.equals("BlockESP"))return true;
+        int configStart=focused!=null&&focused.name.equals("BlockESP")?sy+140:sy+99;
+        if(focused!=null&&in(mx,my,rightX+12,configStart,right-24,sy+bodyH-62-configStart)){
             int cy=sy+99+(int)(my-(sy+99))/27;String n=focused.name;
             if(n.equals("FriendProtection")&&client.world!=null){var ps=client.world.getPlayers().stream().filter(p->p!=client.player).toList();int idx=playerScroll+(int)(my-(sy+121))/25;if(idx>=0&&idx<ps.size())Modules.toggleFriend(ps.get(idx));return true;}
             if(n.equals("BlockESP")){if(cy==0){Esp.blockRange=Esp.blockRange>=512?32:Esp.blockRange+32;Esp.reset();}else if(cy==1)client.setScreen(new EspScreen(true,this));else if(cy==2)Esp.blockTracers=!Esp.blockTracers;return true;}
