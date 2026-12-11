@@ -9,10 +9,11 @@ import org.lwjgl.glfw.GLFW;
 
 public class VoidClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
+        KeyBinding.Category category = KeyBinding.Category.create(Identifier.of("voidclient", "main"));
         KeyBinding open = KeyBindingHelper.registerKeyBinding(
-            new KeyBinding("Open Void GUI", GLFW.GLFW_KEY_RIGHT_SHIFT, KeyBinding.Category.create(Identifier.of("voidclient", "main"))));
+            new KeyBinding("Open Void GUI", GLFW.GLFW_KEY_RIGHT_SHIFT, category));
         KeyBinding anchorKey = KeyBindingHelper.registerKeyBinding(
-            new KeyBinding("AutoAnchor", GLFW.GLFW_KEY_V, KeyBinding.Category.create(Identifier.of("voidclient", "main"))));
+            new KeyBinding("AutoAnchor", GLFW.GLFW_KEY_V, category));
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (open.wasPressed()) mc.setScreen(new ClickGui());
             while (anchorKey.wasPressed()) AutoAnchor.pressed = true;
