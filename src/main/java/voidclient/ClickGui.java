@@ -21,20 +21,20 @@ public class ClickGui extends Screen {
     private boolean searchActive, waitingForBind, waitingForCrystalBind, editingNumber;
 
     ClickGui() { super(Text.literal("Void Client")); }
-    private int w() { return Math.max(1, Math.min(1040, (int)(width * 0.78))); }
-    private int h() { return Math.max(1, Math.min(620, (int)(height * 0.82))); }
+    private int w() { return Math.max(1, Math.min(1040, (int)(width * 0.84))); }
+    private int h() { return Math.max(1, Math.min(620, (int)(height * 0.84))); }
     private int x() { return (width - w()) / 2; }
     private int y() { return (height - h()) / 2; }
     private boolean topCategories() { return false; }
-    private int sideWidth() { return Math.max(150,Math.min(205,w()/5)); }
+    private int sideWidth() { return Math.max(108,Math.min(190,w()/5)); }
     private int contentY() { return y()+64; }
     private int bodyHeight() { return h()-(contentY()-y())-18; }
     private static boolean in(double mx, double my, int x, int y, int w, int h) {
         return mx >= x && mx < x + w && my >= y && my < y + h;
     }
     private int accent() { return GuiSettingsScreen.ACCENTS[GuiSettingsScreen.accentIndex]; }
-    private int columns() { return 2; }
-    private int rightWidth() { return Math.max(250,Math.min(350,w()/3)); }
+    private int columns() { return w()-sideWidth()-rightWidth()-42 >= 360 ? 2 : 1; }
+    private int rightWidth() { return Math.max(170,Math.min(310,w()/3)); }
     private int cardHeight() { return 60; }
     private int cardGap() { return 10; }
     private int listY() { return contentY()+110; }
@@ -78,8 +78,9 @@ public class ClickGui extends Screen {
         }else{
             c.fill(x+8,sy,x+side,sy+bodyH,theme==1?0xFF0D1116:0xFF1B1F26);
             c.drawText(textRenderer,"CATEGORIES",x+20,sy+12,theme==0?0xFFE88963:a,false);
+            int categoryStep=Math.max(16,Math.min(29,(bodyH-100)/Math.max(1,CATS.length-1)));
             for(int i=0;i<CATS.length;i++){
-                int ry=sy+34+i*29;
+                int ry=sy+34+i*categoryStep;
                 if(i==selected){c.fill(x+14,ry,x+side-8,ry+25,theme==0?0xFF282D24:0xFF26302F);c.fill(x+14,ry,x+17,ry+25,a);}
                 c.drawText(textRenderer,Text.literal(CATS[i]).formatted(net.minecraft.util.Formatting.ITALIC),x+24,ry+8,i==selected?0xFFFFFFFF:0xFF9DA4AE,false);
             }
@@ -120,7 +121,7 @@ public class ClickGui extends Screen {
         }
         c.drawText(textRenderer,"VOID CLIENT  /  MODULES",x+34,y+h-14,a,false);
         c.drawText(textRenderer,"Right Shift to close",x+w-130,y+h-14,0xFF9DA4AE,false);
-        drawGear(c,x+13,y+h-28,a);
+        drawGear(c,x+15,y+h-25,a);
     }
 
     private void drawGear(DrawContext c,int gx,int gy,int color){
@@ -213,9 +214,9 @@ public class ClickGui extends Screen {
         if(waitingForBind||waitingForCrystalBind)return true;
         int sy=contentY(),bodyH=bodyHeight(),mainX=x+side+18,rightX=x+w-right-12,mainW=rightX-mainX-12;
         if(in(mx,my,x+w-128,y+8,116,28)){client.setScreen(new GuiSettingsScreen(this));return true;}
-        if(in(mx,my,x+8,y+h-34,28,26)){client.setScreen(new GuiSettingsScreen(this));return true;}
+        if(in(mx,my,x+8,y+h-33,26,24)){client.setScreen(new GuiSettingsScreen(this));return true;}
         if(topCategories()){int navY=y+50,navW=(w-24-(CATS.length-1)*5)/CATS.length;for(int i=0;i<CATS.length;i++)if(in(mx,my,x+12+i*(navW+5),navY,navW,26)){selected=i;moduleScroll=0;focused=null;return true;}}
-        else for(int i=0;i<CATS.length;i++)if(in(mx,my,x+14,sy+34+i*29,side-22,25)){selected=i;moduleScroll=0;focused=null;return true;}
+        else {int categoryStep=Math.max(16,Math.min(29,(bodyH-100)/Math.max(1,CATS.length-1)));for(int i=0;i<CATS.length;i++)if(in(mx,my,x+14,sy+34+i*categoryStep,side-22,25)){selected=i;moduleScroll=0;focused=null;return true;}}
         if(in(mx,my,mainX+2,sy+69,mainW-4,25)){searchActive=true;editingNumber=false;return true;}
         searchActive=false;
         int cardW=cardWidth(mainW),cardH=cardHeight(),gap=cardGap(),listY=listY(),columns=columns(),rows=visibleRows();
