@@ -6,7 +6,6 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.input.CharInput;
 import net.minecraft.client.input.KeyInput;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.registry.Registries;
 import net.minecraft.text.Text;
 import java.util.*;
 import org.lwjgl.glfw.GLFW;
@@ -14,17 +13,20 @@ import org.lwjgl.glfw.GLFW;
 /** Three selectable layouts; a module is selected with its card and configured in the right pane. */
 public class ClickGui extends Screen {
     private static final String[] CATS = {"All", "Combat", "Movement", "Render", "Fly", "Player", "Protection", "Base Guard"};
-    private static final String[] THEMES = {"Adam Workspace", "Compact", "Classic"};
+    private static final String[] THEMES = {"Workspace", "Midnight", "Classic"};
     private int selected, theme, moduleScroll, playerScroll;
     private Module focused;
     private String search="", numericInput="";
     private boolean searchActive, waitingForBind, waitingForCrystalBind, editingNumber;
 
-    ClickGui() { super(Text.literal("Adam Module Control")); }
-    private int x() { return Math.max(8, width / 2 - Math.min(560, (width - 24) / 2)); }
-    private int y() { return Math.max(8, height / 2 - Math.min(310, (height - 24) / 2)); }
-    private int w() { return Math.min(1120, width - 16); }
-    private int h() { return Math.min(620, height - 16); }
+    ClickGui() { super(Text.literal("Void Client")); }
+    private int w() { return Math.max(1, Math.min(820, width - 140)); }
+    private int h() { return Math.max(1, Math.min(540, height - 100)); }
+    private int x() { return (width - w()) / 2; }
+    private int y() { return (height - h()) / 2; }
+    private int sideWidth() { return theme==2?0:Math.max(112,Math.min(theme==1?138:158,w()/5)); }
+    private int contentY() { return y()+(theme==2?88:58); }
+    private int bodyHeight() { return h()-(contentY()-y())-18; }
     private static boolean in(double mx, double my, int x, int y, int w, int h) {
         return mx >= x && mx < x + w && my >= y && my < y + h;
     }
@@ -42,41 +44,55 @@ public class ClickGui extends Screen {
     @Override public void render(DrawContext c, int mx, int my, float d) {
         super.render(c, mx, my, d);
         int x=x(), y=y(), w=w(), h=h(), a=accent();
-        int edge = theme == 0 ? 0xFF30343C : theme == 1 ? 0xFF14191F : 0xFF16815F;
-        c.fill(x-1,y-1,x+w+1,y+h+1,edge); c.fill(x,y,x+w,y+h,theme==1?0xF10A0D10:0xF0181B20);
-        c.fill(x,y,x+w,y+48,theme==1?0xFF090B0D:0xFF191D24);
-        c.drawText(textRenderer,"ADAM",x+16,y+9,theme==0?0xFF62C9F2:0xFFFFFFFF,true);
-        c.drawText(textRenderer,"MODULE CONTROL",x+16,y+27,0xFF9AA1AC,false);
-        c.fill(x+w-150,y+8,x+w-18,y+39,theme==0?0xFF252A20:0xFF20252C);
-        c.drawCenteredTextWithShadow(textRenderer,"Theme: "+THEMES[theme],x+w-84,y+19,a);
+        int edge = theme == 0 ? 0xFF343941 : theme == 1 ? 0xFF173248 : 0xFF206B57;
+        int shell = theme == 1 ? 0xF10B0E12 : theme == 2 ? 0xF1131B1D : 0xF0181B20;
+        c.fill(x+5,y+8,x+w+5,y+h+8,0x60000000);
+        c.fill(x-1,y-1,x+w+1,y+h+1,edge); c.fill(x,y,x+w,y+h,shell);
+        c.fill(x,y,x+w,y+44,theme==1?0xFF080B0F:0xFF191D24);
+        c.fill(x+14,y+10,x+17,y+34,a);
+        c.drawText(textRenderer,"VOID CLIENT",x+25,y+8,theme==0?0xFF74D3F3:0xFFFFFFFF,true);
+        c.drawText(textRenderer,"MODULES",x+25,y+24,0xFF9AA1AC,false);
+        c.fill(x+w-128,y+8,x+w-12,y+36,theme==0?0xFF252A20:0xFF20252C);
+        c.drawCenteredTextWithShadow(textRenderer,THEMES[theme]+"  ▾",x+w-70,y+18,a);
 
-        int side=Math.max(112,Math.min(170,w/5)), right=Math.max(220,Math.min(320,w/3));
-        int sy=y+58, bodyH=h-76;
-        c.fill(x+8,sy,x+side,sy+bodyH,0xFF1B1F26);
-        c.drawText(textRenderer,"WORKSPACE",x+20,sy+12,theme==0?0xFF59BDE9:a,false);
-        for(int i=0;i<CATS.length;i++){
-            int ry=sy+34+i*29;
-            if(i==selected){c.fill(x+14,ry,x+side-8,ry+25,theme==0?0xFF282D24:0xFF26302F);c.fill(x+14,ry,x+17,ry+25,a);}
-            c.drawText(textRenderer,CATS[i],x+24,ry+8,i==selected?0xFFFFFFFF:0xFF9DA4AE,false);
+        int side=sideWidth(), right=theme==1?Math.max(250,Math.min(350,w/2)):Math.max(220,Math.min(300,w/3));
+        int sy=contentY(), bodyH=bodyHeight();
+        if(theme==2){
+            int navY=y+50,navW=(w-24-(CATS.length-1)*5)/CATS.length;
+            for(int i=0;i<CATS.length;i++){
+                int nx=x+12+i*(navW+5);
+                c.fill(nx,navY,nx+navW,navY+26,i==selected?0xFF1F3A32:0xFF1A2429);
+                if(i==selected)c.fill(nx,navY+24,nx+navW,navY+26,a);
+                c.drawCenteredTextWithShadow(textRenderer,textRenderer.trimToWidth(CATS[i],navW-8),nx+navW/2,navY+9,i==selected?0xFFFFFFFF:0xFF9DA4AE);
+            }
+        }else{
+            c.fill(x+8,sy,x+side,sy+bodyH,theme==1?0xFF0D1116:0xFF1B1F26);
+            c.drawText(textRenderer,"CATEGORIES",x+20,sy+12,theme==0?0xFF59BDE9:a,false);
+            for(int i=0;i<CATS.length;i++){
+                int ry=sy+34+i*29;
+                if(i==selected){c.fill(x+14,ry,x+side-8,ry+25,theme==0?0xFF282D24:0xFF26302F);c.fill(x+14,ry,x+17,ry+25,a);}
+                c.drawText(textRenderer,CATS[i],x+24,ry+8,i==selected?0xFFFFFFFF:0xFF9DA4AE,false);
+            }
         }
 
         int mainX=x+side+18, rightX=x+w-right-12, mainW=rightX-mainX-12;
         c.fill(mainX,sy,mainX+mainW,sy+62,0xFF1C2027);
-        c.drawText(textRenderer,"YOUR MODULE DESK",mainX+14,sy+11,a,false);
-        c.drawText(textRenderer,CATS[selected],mainX+14,sy+29,0xFFFFFFFF,true);
-        c.drawText(textRenderer,"Select a module to configure it",mainX+14,sy+46,0xFF9DA4AE,false);
+        c.drawText(textRenderer,"MODULE WORKSPACE",mainX+14,sy+10,a,false);
+        c.drawText(textRenderer,CATS[selected].toUpperCase(Locale.ROOT),mainX+14,sy+28,0xFFFFFFFF,true);
+        c.drawText(textRenderer,focused==null?"Choose a module to view its settings":focused.info,mainX+14,sy+45,0xFF9DA4AE,false);
         c.fill(mainX+2,sy+69,mainX+mainW-2,sy+94,searchActive?0xFF050607:0xFF0B0D10);
         c.drawText(textRenderer,search.isEmpty()?"Search any module...":"Search: "+search+(searchActive?"_":""),mainX+10,sy+78,search.isEmpty()?0xFF777E89:0xFFE6E8EB,false);
-        int listY=sy+102, cardW=(mainW-12)/2, cardH=48, gap=8, rows=Math.max(1,(bodyH-162)/(cardH+gap));
+        int listY=sy+102, cardW=(mainW-12)/2, cardH=40, gap=6, rows=Math.max(1,(bodyH-130)/(cardH+gap));
         List<Module> list=modules(); moduleScroll=Math.max(0,Math.min(moduleScroll,Math.max(0,list.size()-rows*2)));
         for(int i=moduleScroll;i<list.size() && i<moduleScroll+rows*2;i++){
             Module m=list.get(i); int local=i-moduleScroll, cx=mainX+(local%2)*(cardW+8), cy=listY+(local/2)*(cardH+gap);
-            c.fill(cx,cy,cx+cardW,cy+cardH,m==focused?0xFF282D24:0xFF20242B);
-            c.fill(cx,cy,cx+2,cy+cardH,m==focused?a:0xFF343942);
-            c.drawText(textRenderer,m.name,cx+10,cy+7,0xFFFFFFFF,false);
-            c.drawText(textRenderer,m.enabled?"ACTIVE":"INACTIVE",cx+10,cy+27,m.enabled?a:0xFF9299A4,false);
-            int sw=cx+cardW-48; c.fill(sw,cy+15,sw+38,cy+32,m.enabled?a:0xFF51443D);
-            c.fill(sw+(m.enabled?21:3),cy+18,sw+(m.enabled?34:16),cy+29,0xFFF4F4F4);
+            boolean hover=in(mx,my,cx,cy,cardW,cardH);
+            c.fill(cx,cy,cx+cardW,cy+cardH,m==focused?0xFF292F29:hover?0xFF262B32:0xFF1E2229);
+            c.fill(cx,cy,cx+2,cy+cardH,m==focused?a:hover?0xFF59616A:0xFF343942);
+            c.drawText(textRenderer,textRenderer.trimToWidth(m.name,cardW-62),cx+10,cy+7,0xFFFFFFFF,false);
+            c.drawText(textRenderer,m.enabled?"ENABLED":"DISABLED",cx+10,cy+24,m.enabled?a:0xFF9299A4,false);
+            int sw=cx+cardW-42; c.fill(sw,cy+12,sw+32,cy+28,m.enabled?a:0xFF51443D);
+            c.fill(sw+(m.enabled?18:2),cy+14,sw+(m.enabled?30:14),cy+26,0xFFF4F4F4);
         }
         c.drawText(textRenderer,"Click a card to select · switch to toggle",mainX+4,sy+bodyH-18,0xFF9DA4AE,false);
 
@@ -92,12 +108,15 @@ public class ClickGui extends Screen {
             if(bind.endsWith("null"))bind="Bind: Key "+focused.keyCode;
             row(c,rightX+12,sy+bodyH-49,right-32,bind,waitingForBind);
         }
-        c.drawText(textRenderer,"Right Shift · close",x+14,y+h-14,0xFF9DA4AE,false);
+        c.drawText(textRenderer,"VOID CLIENT  /  MODULES",x+14,y+h-14,a,false);
+        c.drawText(textRenderer,"Right Shift to close",x+w-130,y+h-14,0xFF9DA4AE,false);
     }
 
     private void row(DrawContext c,int x,int y,int w,String label,boolean enabled){
-        c.fill(x,y,x+w,y+23,enabled?0xFF343B28:0xFF252A31);
-        c.drawText(textRenderer,textRenderer.trimToWidth(label,w-12),x+7,y+7,0xFFE6E8EB,false);
+        c.fill(x,y,x+w,y+23,enabled?0xFF293329:0xFF22272E);
+        boolean toggle=label.contains(": ON")||label.endsWith(" OFF")||enabled;
+        c.drawText(textRenderer,textRenderer.trimToWidth(label,toggle?w-60:w-12),x+8,y+7,0xFFE6E8EB,false);
+        if(toggle){String state=enabled?"ON":"OFF";int pillX=x+w-43;c.fill(pillX,y+4,x+w-5,y+19,enabled?accent():0xFF424850);c.drawCenteredTextWithShadow(textRenderer,state,pillX+19,y+8,enabled?0xFF111410:0xFFE3E5E7);}
     }
 
     private void drawSettings(DrawContext c,int mx,int my,int rx,int cy,int rw,int bottom){
@@ -168,14 +187,15 @@ public class ClickGui extends Screen {
     }
 
     @Override public boolean mouseClicked(Click click, boolean doubled){
-        double mx=click.x(),my=click.y();int button=click.button();int x=x(),y=y(),w=w(),h=h(),side=Math.max(112,Math.min(170,w/5)),right=Math.max(220,Math.min(320,w/3));
+        double mx=click.x(),my=click.y();int button=click.button();int x=x(),y=y(),w=w(),h=h(),side=sideWidth(),right=theme==1?Math.max(250,Math.min(350,w/2)):Math.max(220,Math.min(300,w/3));
         if(waitingForBind||waitingForCrystalBind)return true;
-        int sy=y+58,bodyH=h-76,mainX=x+side+18,rightX=x+w-right-12,mainW=rightX-mainX-12;
-        if(in(mx,my,x+w-150,y+8,132,31)){theme=(theme+1)%THEMES.length;return true;}
-        for(int i=0;i<CATS.length;i++)if(in(mx,my,x+14,sy+34+i*29,side-22,25)){selected=i;moduleScroll=0;focused=null;return true;}
+        int sy=contentY(),bodyH=bodyHeight(),mainX=x+side+18,rightX=x+w-right-12,mainW=rightX-mainX-12;
+        if(in(mx,my,x+w-128,y+8,116,28)){theme=(theme+1)%THEMES.length;moduleScroll=0;return true;}
+        if(theme==2){int navY=y+50,navW=(w-24-(CATS.length-1)*5)/CATS.length;for(int i=0;i<CATS.length;i++)if(in(mx,my,x+12+i*(navW+5),navY,navW,26)){selected=i;moduleScroll=0;focused=null;return true;}}
+        else for(int i=0;i<CATS.length;i++)if(in(mx,my,x+14,sy+34+i*29,side-22,25)){selected=i;moduleScroll=0;focused=null;return true;}
         if(in(mx,my,mainX+2,sy+69,mainW-4,25)){searchActive=true;editingNumber=false;return true;}
         searchActive=false;
-        int cardW=(mainW-12)/2,cardH=48,gap=8,listY=sy+102,rows=Math.max(1,(bodyH-162)/(cardH+gap));
+        int cardW=(mainW-12)/2,cardH=40,gap=6,listY=sy+102,rows=Math.max(1,(bodyH-130)/(cardH+gap));
         List<Module> list=modules();
         for(int i=moduleScroll;i<list.size()&&i<moduleScroll+rows*2;i++){
             int local=i-moduleScroll,cx=mainX+(local%2)*(cardW+8),cy=listY+(local/2)*(cardH+gap);
@@ -212,7 +232,7 @@ public class ClickGui extends Screen {
         return super.mouseClicked(click,doubled);
     }
     @Override public boolean mouseScrolled(double mx,double my,double h,double v){
-        int x=x(),w=w(),side=Math.max(112,Math.min(170,w/5)),right=Math.max(220,Math.min(320,w/3));
+        int x=x(),w=w(),right=theme==1?Math.max(250,Math.min(350,w/2)):Math.max(220,Math.min(300,w/3));
         if(focused!=null&&focused.name.equals("FriendProtection")&&mx>=x+w-right-12)playerScroll=Math.max(0,playerScroll-(int)Math.signum(v));
         else moduleScroll=Math.max(0,moduleScroll-(int)Math.signum(v)*2);return true;
     }
