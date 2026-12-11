@@ -78,7 +78,7 @@ final class GuiSettingsScreen extends Screen {
     }
 
     private void drawThemeCard(DrawContext c, int x, int y, int w, String name, int theme, int accent) {
-        int selected = ClickGui.theme == theme;
+        boolean selected = ClickGui.theme == theme;
         c.fill(x, y, x + w, y + 98, selected ? 0xFF292533 : 0xFF151A25);
         c.fill(x + 10, y + 10, x + w - 10, y + 68, theme == 1 ? 0xFF282535 : 0xFF252A20);
         c.fill(x + 10, y + 68, x + w - 10, y + 70, selected ? accent : 0xFF343A48);
