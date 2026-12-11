@@ -3,6 +3,8 @@ package voidclient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.input.CharInput;
+import net.minecraft.client.input.KeyInput;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.registry.Registries;
 import net.minecraft.text.Text;
@@ -197,7 +199,8 @@ public class ClickGui extends Screen {
         if(focused!=null&&focused.name.equals("FriendProtection")&&mx>=x+w-right-12)playerScroll=Math.max(0,playerScroll-(int)Math.signum(v));
         else moduleScroll=Math.max(0,moduleScroll-(int)Math.signum(v)*2);return true;
     }
-    @Override public boolean keyPressed(int keyCode,int scanCode,int modifiers){
+    @Override public boolean keyPressed(KeyInput input){
+        int keyCode=input.key();
         if(waitingForBind){
             focused.keyCode=keyCode==GLFW.GLFW_KEY_ESCAPE?-1:keyCode;
             if(focused.keyCode>=0)Modules.suppressCurrentBindPress(focused);
@@ -217,12 +220,13 @@ public class ClickGui extends Screen {
             if(keyCode==GLFW.GLFW_KEY_BACKSPACE&&!search.isEmpty()){search=search.substring(0,search.length()-1);moduleScroll=0;return true;}
             if(keyCode==GLFW.GLFW_KEY_ENTER){searchActive=false;return true;}
         }
-        return super.keyPressed(keyCode,scanCode,modifiers);
+        return super.keyPressed(input);
     }
-    @Override public boolean charTyped(char chr,int modifiers){
+    @Override public boolean charTyped(CharInput input){
+        char chr=(char)input.codepoint();
         if(editingNumber){if(chr>='0'&&chr<='9'&&numericInput.length()<3)numericInput+=chr;return true;}
         if(searchActive&&chr>=32&&chr<127&&search.length()<32){search+=chr;moduleScroll=0;return true;}
-        return super.charTyped(chr,modifiers);
+        return super.charTyped(input);
     }
     @Override public boolean shouldPause(){return false;}
 }
