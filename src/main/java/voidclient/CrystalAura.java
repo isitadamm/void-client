@@ -12,17 +12,21 @@ import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.*;
 import java.util.concurrent.ThreadLocalRandom;
+import org.lwjgl.glfw.GLFW;
 
 public class CrystalAura {
     public static boolean auto = true, players = true, mobs = false, byHealth = false,
-        autoObsidian = true, antiSuicide = true;
+        autoObsidian = true, antiSuicide = true, fastPlace = false;
+    // 0 = automatic, 1 = hold use, 2 = toggle with the configured key.
+    public static int activationMode = 0, activationKeyCode = -1, fastDelayMs = 0;
     public static float range = 4.5f, maxAngle = 120, aimSpeed = 4.5f, minEfficiency = 50,
         minDelay = 50, maxDelay = 150, maxSelf = 8;
     private static long next;
+    private static boolean activationKeyWasDown, keyActivated;
 
     static void tick(MinecraftClient mc) {
         if (mc.currentScreen != null || mc.player.isSpectator()) return;
-        if (!auto && !mc.options.useKey.isPressed()) return;
+        if (!active(mc)) return;
         LivingEntity target = target(mc);
         if (target == null) return;
 
@@ -35,7 +39,7 @@ public class CrystalAura {
             if (score > best) { best = score; crystal = c; }
         }
         if (crystal != null) {
-            if (aim(mc, crystal.getBoundingBox().getCenter()) && ready()) {
+            if (aim(mc, crystal.getBoundingBox().getCenter()) && ready(false)) {
                 mc.interactionManager.attackEntity(mc.player, crystal);
                 mc.player.swingHand(Hand.MAIN_HAND);
             }
@@ -84,6 +88,16 @@ public class CrystalAura {
         return best;
     }
 
+    private static boolean active(MinecraftClient mc) {
+        if (activationMode == 0) return true;
+        if (activationMode == 1) return mc.options.useKey.isPressed();
+        boolean down = activationKeyCode >= 0
+            && GLFW.glfwGetKey(mc.getWindow().getHandle(), activationKeyCode) == GLFW.GLFW_PRESS;
+        if (down && !activationKeyWasDown) keyActivated = !keyActivated;
+        activationKeyWasDown = down;
+        return keyActivated;
+    }
+
     // estimated damage to the target, or 0 if this explosion should not happen
     private static float score(MinecraftClient mc, LivingEntity target, Vec3d pos) {
         if (antiSuicide && MathHelper.floor(pos.y) == MathHelper.floor(mc.player.getY())) return 0;
@@ -122,10 +136,11 @@ public class CrystalAura {
         return Math.abs(dy) <= step && Math.abs(dp) <= step;
     }
 
-    private static boolean ready() {
+    private static boolean ready(boolean crystalPlacement) {
         long now = System.currentTimeMillis();
         if (now < next) return false;
-        next = now + (long) ThreadLocalRandom.current().nextDouble(minDelay, maxDelay + 1);
+        next = now + (crystalPlacement && fastPlace ? Math.max(0, fastDelayMs)
+            : (long) ThreadLocalRandom.current().nextDouble(minDelay, maxDelay + 1));
         return true;
     }
 
@@ -133,7 +148,7 @@ public class CrystalAura {
         var inv = mc.player.getInventory();
         for (int i = 0; i < 9; i++) {
             if (!inv.getStack(i).isOf(item)) continue;
-            if (!ready()) return;
+            if (!ready(item == Items.END_CRYSTAL)) return;
             int old = inv.getSelectedSlot();
             inv.setSelectedSlot(i);
             mc.interactionManager.interactBlock(mc.player, Hand.MAIN_HAND,

@@ -18,7 +18,7 @@ public class ClickGui extends Screen {
     private int selected, theme, moduleScroll, playerScroll;
     private Module focused;
     private String search="", numericInput="";
-    private boolean searchActive, waitingForBind, editingNumber;
+    private boolean searchActive, waitingForBind, waitingForCrystalBind, editingNumber;
 
     ClickGui() { super(Text.literal("Adam Module Control")); }
     private int x() { return Math.max(8, width / 2 - Math.min(560, (width - 24) / 2)); }
@@ -142,6 +142,7 @@ public class ClickGui extends Screen {
             row(c,rx,cy+row++*27,rw,"Field of view: "+Math.round(Modules.aimAssistFov)+"°",false);return;
         }
         if(m.name.equals("AutoClicker")){row(c,rx,cy,rw,"Clicks per second: "+Modules.autoClickerCps,false);return;}
+        if(m.name.equals("AirPlace")){row(c,rx,cy,rw,"Right-click empty air to place at your feet",false);return;}
         if(m.name.equals("AutoAnchor")){
             row(c,rx,cy+row++*27,rw,"Mode: "+(AutoAnchor.onBind?"On bind":"Look at anchor"),AutoAnchor.onBind);
             row(c,rx,cy+row++*27,rw,"Detonate: "+on(AutoAnchor.detonate),AutoAnchor.detonate);
@@ -150,7 +151,13 @@ public class ClickGui extends Screen {
             row(c,rx,cy+row++*27,rw,"Aim assist: "+on(AutoAnchor.aimAssist),AutoAnchor.aimAssist);return;
         }
         if(m.name.equals("CrystalAura")){
-            row(c,rx,cy+row++*27,rw,"Mode: "+(CrystalAura.auto?"Auto":"Hold to activate"),CrystalAura.auto);
+            String mode=CrystalAura.activationMode==0?"Automatic":CrystalAura.activationMode==1?"Hold use key":"Keybind toggle";
+            String key=waitingForCrystalBind?"Press a key · Esc clears":CrystalAura.activationKeyCode<0?"Not bound":GLFW.glfwGetKeyName(CrystalAura.activationKeyCode,0);
+            if(key==null)key="Key "+CrystalAura.activationKeyCode;
+            row(c,rx,cy+row++*27,rw,"Activation: "+mode,false);
+            row(c,rx,cy+row++*27,rw,"Activation key: "+key,false);
+            row(c,rx,cy+row++*27,rw,"Fast crystal placement: "+on(CrystalAura.fastPlace),CrystalAura.fastPlace);
+            row(c,rx,cy+row++*27,rw,"Fast delay: "+CrystalAura.fastDelayMs+" ms",false);
             row(c,rx,cy+row++*27,rw,"Target players: "+on(CrystalAura.players),CrystalAura.players);
             row(c,rx,cy+row++*27,rw,"Target mobs: "+on(CrystalAura.mobs),CrystalAura.mobs);
             row(c,rx,cy+row++*27,rw,"Target by health: "+on(CrystalAura.byHealth),CrystalAura.byHealth);
@@ -162,7 +169,7 @@ public class ClickGui extends Screen {
 
     @Override public boolean mouseClicked(Click click, boolean doubled){
         double mx=click.x(),my=click.y();int button=click.button();int x=x(),y=y(),w=w(),h=h(),side=Math.max(112,Math.min(170,w/5)),right=Math.max(220,Math.min(320,w/3));
-        if(waitingForBind)return true;
+        if(waitingForBind||waitingForCrystalBind)return true;
         int sy=y+58,bodyH=h-76,mainX=x+side+18,rightX=x+w-right-12,mainW=rightX-mainX-12;
         if(in(mx,my,x+w-150,y+8,132,31)){theme=(theme+1)%THEMES.length;return true;}
         for(int i=0;i<CATS.length;i++)if(in(mx,my,x+14,sy+34+i*29,side-22,25)){selected=i;moduleScroll=0;focused=null;return true;}
@@ -190,7 +197,17 @@ public class ClickGui extends Screen {
             if(n.equals("AimAssist")){switch(cy){case 0->Modules.aimAssistRange=Modules.aimAssistRange>=12?2:Modules.aimAssistRange+1;case 1->Modules.aimAssistStrength=Modules.aimAssistStrength>=0.9f?0.1f:Modules.aimAssistStrength+0.1f;case 2->Modules.aimAssistFov=Modules.aimAssistFov>=180?20:Modules.aimAssistFov+20;}return true;}
             if(n.equals("AutoClicker")){Modules.autoClickerCps=Modules.autoClickerCps>=20?1:Modules.autoClickerCps+1;return true;}
             if(n.equals("AutoAnchor")){switch(cy){case 0->AutoAnchor.onBind=!AutoAnchor.onBind;case 1->AutoAnchor.detonate=!AutoAnchor.detonate;case 2->AutoAnchor.doubleAnchor=!AutoAnchor.doubleAnchor;case 3->AutoAnchor.safeAnchor=!AutoAnchor.safeAnchor;case 4->AutoAnchor.aimAssist=!AutoAnchor.aimAssist;}return true;}
-            if(n.equals("CrystalAura")){switch(cy){case 0->CrystalAura.auto=!CrystalAura.auto;case 1->CrystalAura.players=!CrystalAura.players;case 2->CrystalAura.mobs=!CrystalAura.mobs;case 3->CrystalAura.byHealth=!CrystalAura.byHealth;case 4->CrystalAura.autoObsidian=!CrystalAura.autoObsidian;case 5->CrystalAura.antiSuicide=!CrystalAura.antiSuicide;}return true;}
+            if(n.equals("CrystalAura")){
+                switch(cy){case 0->{CrystalAura.activationMode=(CrystalAura.activationMode+1)%3;}
+                    case 1->{waitingForCrystalBind=true;return true;}
+                    case 2->CrystalAura.fastPlace=!CrystalAura.fastPlace;
+                    case 3->CrystalAura.fastDelayMs=CrystalAura.fastDelayMs>=100?0:CrystalAura.fastDelayMs+5;
+                    case 4->CrystalAura.players=!CrystalAura.players;
+                    case 5->CrystalAura.mobs=!CrystalAura.mobs;
+                    case 6->CrystalAura.byHealth=!CrystalAura.byHealth;
+                    case 7->CrystalAura.autoObsidian=!CrystalAura.autoObsidian;
+                    case 8->CrystalAura.antiSuicide=!CrystalAura.antiSuicide;}return true;
+            }
         }
         return super.mouseClicked(click,doubled);
     }
@@ -201,6 +218,7 @@ public class ClickGui extends Screen {
     }
     @Override public boolean keyPressed(KeyInput input){
         int keyCode=input.key();
+        if(waitingForCrystalBind){CrystalAura.activationKeyCode=keyCode==GLFW.GLFW_KEY_ESCAPE?-1:keyCode;waitingForCrystalBind=false;return true;}
         if(waitingForBind){
             focused.keyCode=keyCode==GLFW.GLFW_KEY_ESCAPE?-1:keyCode;
             if(focused.keyCode>=0)Modules.suppressCurrentBindPress(focused);

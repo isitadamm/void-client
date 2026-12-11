@@ -5,6 +5,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.effect.*;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Items;
+import net.minecraft.item.BlockItem;
 import net.minecraft.screen.GenericContainerScreenHandler;
 import net.minecraft.client.gui.screen.ingame.InventoryScreen;
 import net.minecraft.screen.slot.SlotActionType;
@@ -29,6 +30,7 @@ public class Modules {
     public static float aimAssistStrength = 0.20f, aimAssistFov = 60;
     private static long nextAutoClick, nextTotemAction;
     private static int totemPhase, totemSlot = -1;
+    private static boolean airPlaceWasDown;
 
     private static Module add(String c, String n, String i, java.util.function.Consumer<MinecraftClient> t) {
         Module m = new Module(c, n, i, t); ALL.add(m); return m;
@@ -135,6 +137,19 @@ public class Modules {
         }
     }
 
+    private static void airPlace(MinecraftClient mc) {
+        boolean down=GLFW.glfwGetMouseButton(mc.getWindow().getHandle(),GLFW.GLFW_MOUSE_BUTTON_RIGHT)==GLFW.GLFW_PRESS;
+        boolean pressed=down&&!airPlaceWasDown; airPlaceWasDown=down;
+        if(!pressed||mc.currentScreen!=null||mc.player.getMainHandStack().isEmpty()
+                ||!(mc.player.getMainHandStack().getItem() instanceof BlockItem)
+                ||mc.crosshairTarget!=null&&mc.crosshairTarget.getType()!=HitResult.Type.MISS)return;
+        var pos=mc.player.getBlockPos().down();
+        if(!mc.world.getBlockState(pos).isReplaceable())return;
+        var hit=new BlockHitResult(Vec3d.ofCenter(pos).add(0,0.5,0),Direction.UP,pos,false);
+        mc.interactionManager.interactBlock(mc.player,Hand.MAIN_HAND,hit);
+        mc.player.swingHand(Hand.MAIN_HAND);
+    }
+
     // changes the player on the built-in server, so it does nothing in multiplayer
     private static void invincible(MinecraftClient mc, boolean on) {
         var server = mc.getServer();
@@ -238,6 +253,7 @@ public class Modules {
                 if (inventory.getStack(i).getMiningSpeedMultiplier(state) > inventory.getStack(best).getMiningSpeedMultiplier(state)) best = i;
             inventory.setSelectedSlot(best);
         });
+        add("Player", "AirPlace", "Right-click empty air to place a block at your feet", Modules::airPlace);
         add("Player", "ChestSteal", "Empties an open chest", mc -> {
             if (ticks % 2 != 0 || !(mc.player.currentScreenHandler instanceof GenericContainerScreenHandler h)) return;
             for (int i = 0; i < h.getRows() * 9; i++) {
