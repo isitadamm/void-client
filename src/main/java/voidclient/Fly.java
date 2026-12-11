@@ -2,7 +2,6 @@ package voidclient;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.entity.vehicle.AbstractBoatEntity;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 import net.minecraft.util.math.Vec3d;
 import org.lwjgl.glfw.GLFW;
 
@@ -26,9 +25,6 @@ public class Fly {
         Vec3d h = horizontal(mc, speed);
         mc.player.setVelocity(h.x, y * speed / 20.0, h.z);
         mc.player.fallDistance = 0;
-        // tells the server we are on the ground so no fall damage builds up
-        if (!mc.player.isOnGround() && mc.getNetworkHandler() != null)
-            mc.getNetworkHandler().sendPacket(new PlayerMoveC2SPacket.OnGroundOnly(true, mc.player.horizontalCollision));
     }
 
     static void boat(MinecraftClient mc) {
@@ -42,3 +38,4 @@ public class Fly {
         boat.setVelocity(h.x, y, h.z);
     }
 }
+

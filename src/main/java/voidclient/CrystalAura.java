@@ -73,6 +73,7 @@ public class CrystalAura {
         double bestValue = Double.MAX_VALUE;
         for (Entity e : mc.world.getEntities()) {
             if (!(e instanceof LivingEntity l) || e == mc.player || !l.isAlive()) continue;
+            if (Modules.isProtectedFriend(e)) continue;
             if (e instanceof PlayerEntity p ? !players || p.isCreative() || p.isSpectator()
                     : !(mobs && e instanceof MobEntity)) continue;
             double d = mc.player.distanceTo(e);
@@ -143,3 +144,4 @@ public class CrystalAura {
         }
     }
 }
+

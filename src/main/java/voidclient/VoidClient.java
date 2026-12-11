@@ -25,7 +25,9 @@ public class VoidClient implements ClientModInitializer {
             c.drawText(tr, "VOID", 4, y, 0xFFB794FF, true);
             for (Module m : Modules.ALL)
                 if (m.enabled) c.drawText(tr, m.name, 4, y += 11, 0xFFFFFFFF, true);
+            Esp.renderHud(c);
         });
         net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.END_MAIN.register(Esp::render);
     }
 }
+

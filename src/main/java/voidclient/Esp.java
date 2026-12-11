@@ -2,6 +2,8 @@ package voidclient;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.minecraft.block.Block;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.RenderLayers;
+import net.minecraft.client.render.VertexRendering;
 import net.minecraft.entity.*;
 import net.minecraft.entity.decoration.ArmorStandEntity;
 import net.minecraft.entity.player.PlayerEntity;
@@ -15,6 +17,7 @@ public class Esp {
     public static final Set<Block> targets = new LinkedHashSet<>();
     public static boolean healthPlayers = true, healthMobs = true;
     public static float healthSize = 1;
+    public static int coordsRange = 128;
     static Module entityModule, blockModule, healthModule;
     private static final Map<Long, List<BlockPos>> found = new HashMap<>();
     private static final ArrayDeque<ChunkPos> queue = new ArrayDeque<>();
@@ -65,5 +68,33 @@ public class Esp {
         if (mc.world == null) return;
         // Uses vanilla's supported outline rendering for entities on 1.21.11.
         for (Entity e : mc.world.getEntities()) e.setGlowing(shows(e));
+        if (blockModule == null || !blockModule.enabled || targets.isEmpty()) return;
+        var camera = mc.gameRenderer.getCamera().getCameraPos();
+        var matrices = ctx.matrices();
+        matrices.push();
+        matrices.translate(-camera.x, -camera.y, -camera.z);
+        var vertices = ctx.consumers().getBuffer(RenderLayers.lines());
+        for (List<BlockPos> chunk : found.values()) for (BlockPos pos : chunk) {
+            if (mc.player.squaredDistanceTo(Vec3d.ofCenter(pos)) > blockRange * blockRange) continue;
+            var shape = mc.world.getBlockState(pos).getOutlineShape(mc.world, pos);
+            VertexRendering.drawOutline(matrices, vertices, shape, pos.getX(), pos.getY(), pos.getZ(), 0xFF55D6FF, 2.0f);
+        }
+        matrices.pop();
+    }
+
+    static void renderHud(net.minecraft.client.gui.DrawContext c) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.player == null || mc.world == null) return;
+        int y=30;
+        if (healthModule != null && healthModule.enabled) for (PlayerEntity p : mc.world.getPlayers()) {
+            if (p==mc.player || !hasHealthTag(p) || mc.player.distanceTo(p)>entityRange) continue;
+            c.drawText(mc.textRenderer, p.getName().getString()+"  "+Math.ceil(p.getHealth()+p.getAbsorptionAmount())+" HP", 6,y,0xFFFFFFFF,true);y+=11;
+        }
+        Module coords=Modules.ALL.stream().filter(m->m.name.equals("PlayerCoords")).findFirst().orElse(null);
+        if (coords!=null && coords.enabled) for (PlayerEntity p:mc.world.getPlayers()) {
+            if(p==mc.player||mc.player.distanceTo(p)>coordsRange)continue;
+            c.drawText(mc.textRenderer,p.getName().getString()+"  "+p.getBlockPos().toShortString(),6,y,0xFF65D6F2,true);y+=11;
+        }
     }
 }
+

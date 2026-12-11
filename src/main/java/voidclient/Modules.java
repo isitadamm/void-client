@@ -16,7 +16,10 @@ import java.util.*;
 public class Modules {
     public static final List<Module> ALL = new ArrayList<>();
     private static int ticks;
-    private static final Set<UUID> seen = new HashSet<>();
+    private static final Set<UUID> online = new HashSet<>();
+    private static final Set<String> friends = new HashSet<>();
+    private static boolean initializedPlayerList;
+    public static Module friendProtection;
 
     private static Module add(String c, String n, String i, java.util.function.Consumer<MinecraftClient> t) {
         Module m = new Module(c, n, i, t); ALL.add(m); return m;
@@ -25,10 +28,40 @@ public class Modules {
     static void tick(MinecraftClient mc) {
         if (mc.player == null || mc.world == null || mc.interactionManager == null) return;
         ticks++;
+        updatePlayerPresence(mc);
         for (Module m : ALL) if (m.enabled) m.tick.accept(mc);
     }
 
+    private static void updatePlayerPresence(MinecraftClient mc) {
+        Set<UUID> now = new HashSet<>();
+        for (PlayerEntity p : mc.world.getPlayers()) if (p != mc.player) now.add(p.getUuid());
+        if (initializedPlayerList) for (PlayerEntity p : mc.world.getPlayers()) {
+            if (p != mc.player && !online.contains(p.getUuid()) && isEnabled("IntruderAlert"))
+                mc.player.sendMessage(Text.literal("[Void] Player joined: " + p.getName().getString()
+                    + " at " + p.getBlockPos().toShortString()), false);
+        }
+        online.clear(); online.addAll(now); initializedPlayerList = true;
+    }
+
+    public static boolean isProtectedFriend(Entity entity) {
+        return friendProtection != null && friendProtection.enabled && entity instanceof PlayerEntity p
+            && friends.contains(p.getUuid().toString());
+    }
+
+    public static boolean toggleFriend(PlayerEntity player) {
+        String id = player.getUuid().toString();
+        if (!friends.remove(id)) { friends.add(id); return true; }
+        return false;
+    }
+
+    public static boolean isFriend(PlayerEntity player) { return friends.contains(player.getUuid().toString()); }
+
+    private static boolean isEnabled(String name) {
+        return ALL.stream().anyMatch(m -> m.name.equals(name) && m.enabled);
+    }
+
     private static void attack(MinecraftClient mc, Entity e) {
+        if (isProtectedFriend(e)) return;
         mc.interactionManager.attackEntity(mc.player, e);
         mc.player.swingHand(Hand.MAIN_HAND);
     }
@@ -68,7 +101,7 @@ public class Modules {
         add("Combat", "AimAssist", "Eases your aim toward nearby players", mc -> {
             if (mc.currentScreen != null) return;
             PlayerEntity target = mc.world.getPlayers().stream()
-                .filter(p -> p != mc.player && p.isAlive() && mc.player.distanceTo(p) < 4.5 && mc.player.canSee(p))
+                .filter(p -> p != mc.player && !isProtectedFriend(p) && p.isAlive() && mc.player.distanceTo(p) < 4.5 && mc.player.canSee(p))
                 .min(Comparator.comparingDouble(p -> mc.player.distanceTo(p))).orElse(null);
             if (target == null) return;
             var d = target.getEyePos().subtract(mc.player.getEyePos());
@@ -77,9 +110,9 @@ public class Modules {
             if (Math.abs(diff) < 60) mc.player.setYaw(mc.player.getYaw() + diff * 0.2f);
         });
 
-        add("Combat", "CrystalAura", "Right-click: settings", CrystalAura::tick);
+        add("Combat", "CrystalAura", "Auto place and break crystals", CrystalAura::tick);
 
-        Module anchor = add("Combat", "AutoAnchor", "Press V. Right-click: settings", AutoAnchor::tick);
+        Module anchor = add("Combat", "AutoAnchor", "Press V to use anchors", AutoAnchor::tick);
         anchor.onDisable = AutoAnchor::reset;
 
         Module sprint = add("Movement", "Sprint", "Always sprint", mc -> mc.options.sprintKey.setPressed(true));
@@ -92,11 +125,14 @@ public class Modules {
             if (p != null) p.removeStatusEffect(StatusEffects.NIGHT_VISION);
         };
 
-        Esp.entityModule = add("Render", "EntityESP", "Outlines + names. Right-click: settings", mc -> {});
-        Esp.blockModule = add("Render", "BlockESP", "Right-click to pick blocks", Esp::scan);
+        Esp.entityModule = add("Render", "EntityESP", "Outlines for players and mobs", mc -> {});
+        Esp.blockModule = add("Render", "BlockESP", "Highlight selected block types", Esp::scan);
         Esp.blockModule.onDisable = Esp::reset;
 
-        Esp.healthModule = add("Render", "HealthTags", "Name + health. Right-click: settings", mc -> {});
+        Esp.healthModule = add("Render", "HealthTags", "Show player health in the HUD", mc -> {});
+        add("Render", "PlayerCoords", "Show nearby players and coordinates", mc -> {});
+
+        friendProtection = add("Protection", "FriendProtection", "Block attacks on selected players", mc -> {});
 
         Module fly = add("Fly", "Fly", "Jump up, sneak down. Right-click: speed", Fly::tick);
         fly.onDisable = () -> {
@@ -138,13 +174,7 @@ public class Modules {
             }
         });
 
-        Module alert = add("Base Guard", "IntruderAlert", "Chat warning when a player appears", mc -> {
-            for (PlayerEntity p : mc.world.getPlayers())
-                if (p != mc.player && seen.add(p.getUuid()))
-                    mc.player.sendMessage(Text.literal("[Void] Player spotted: " + p.getName().getString()
-                        + " at " + p.getBlockPos().toShortString()), false);
-        });
-        alert.onDisable = seen::clear;
+        add("Base Guard", "IntruderAlert", "Chat alert when a player joins", mc -> {});
 
         add("Base Guard", "AutoLog", "Disconnects at 3 hearts or less", mc -> {
             if (mc.player.getHealth() > 6 || mc.getNetworkHandler() == null) return;
@@ -156,3 +186,4 @@ public class Modules {
             ALL.stream().filter(m -> m.enabled).forEach(Module::toggle));
     }
 }
+
